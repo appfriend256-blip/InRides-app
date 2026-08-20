@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InRide - রাইড শেয়ারিং সার্ভিস</title>
+    <!-- Tailwind CSS for modern UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 0.4; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+        .animate-pulse-ring { animation: pulse-ring 2s infinite; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans text-gray-800 antialiased">
+
+    <!-- Splash Screen (5 Seconds) -->
+    <div id="splashScreen" class="fixed inset-0 z-50 bg-gradient-to-br from-orange-500 to-blue-600 flex flex-col items-center justify-center text-white transition-opacity duration-1000">
+        <div class="relative w-36 h-36 mb-4 animate-bounce">
+            <img src="38360.png" alt="InRide Logo" class="w-full h-full object-cover rounded-full border-4 border-white shadow-2xl">
+        </div>
+        <h1 class="text-3xl font-extrabold tracking-wider mb-2">InRide</h1>
+        <p class="text-lg font-medium bg-black/20 px-4 py-1 rounded-full">Public Service Agency</p>
+        <p class="text-sm mt-2 text-orange-200">Developer: জয় কীর্তনীয়া</p>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="appContainer" class="max-w-md mx-auto bg-white min-h-screen shadow-xl flex flex-col relative hidden">
+        
+        <!-- Top Header -->
+        <header class="bg-gradient-to-r from-orange-500 to-blue-600 text-white p-4 flex justify-between items-center shadow-md">
+            <div class="flex items-center space-x-2 cursor-pointer" onclick="handleLogoClick()">
+                <img src="38360.png" alt="Logo" class="w-10 h-10 rounded-full border-2 border-white object-cover">
+                <div>
+                    <h2 class="font-bold text-lg leading-tight">InRide</h2>
+                    <p class="text-xs text-orange-100">ರೈಡ್ শেয়ারিং সার্ভিস</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button onclick="installPWA()" id="installBtn" class="bg-white text-orange-600 px-3 py-1 rounded-full text-xs font-bold shadow hidden">
+                    <i class="fa-solid fa-download"></i> App
+                </button>
+                <a href="https://wa.me/8343088730" target="_blank" class="bg-green-500 text-white w-9 h-9 rounded-full flex items-center justify-center shadow">
+                    <i class="fa-brands fa-whatsapp text-lg"></i>
+                </a>
+            </div>
+        </header>
+
+        <!-- Rolling Banners / Posters -->
+        <div class="p-3 bg-gray-50">
+            <div class="overflow-hidden relative rounded-xl shadow-md bg-gradient-to-r from-blue-500 to-indigo-600 text-white p-4 h-28 flex flex-col justify-center">
+                <div id="bannerText" class="transition-all duration-500">
+                    <h3 class="text-xl font-bold">নিরাপদ ও দ্রুত রাইড!</h3>
+                    <p class="text-sm text-blue-100 mt-1">টোটো, অটো, চার চাকা এবং লরি বুক করুন নিমিষেই।</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mode Switcher Tabs -->
+        <div class="flex border-b bg-white text-sm font-semibold">
+            <button onclick="switchTab('customer')" id="tabCustomer" class="flex-1 py-3 text-center border-b-2 border-orange-500 text-orange-600">কাস্টমার মোড</button>
+            <button onclick="switchTab('driver')" id="tabDriver" class="flex-1 py-3 text-center text-gray-500">ড্রাইভার মোড</button>
+        </div>
+
+        <!-- Content Area -->
+        <main class="flex-1 p-4 pb-20 overflow-y-auto">
+            
+            <!-- CUSTOMER VIEW -->
+            <div id="customerView" class="space-y-4">
+                <div class="bg-white p-4 rounded-xl shadow border space-y-3">
+                    <h3 class="font-bold text-gray-700"><i class="fa-solid fa-location-dot text-orange-500"></i> রাইড বুকিং</h3>
+                    
+                    <div>
+                        <label class="text-xs text-gray-500 font-semibold">পিকআপ লোকেশন (GPRS)</label>
+                        <input type="text" id="custPickup" readonly class="w-full bg-gray-100 p-2.5 rounded-lg text-sm border mt-1" value="লাইভ লোকেশন ফেচ করা হচ্ছে...">
+                    </div>
+
+                    <div>
+                        <label class="text-xs text-gray-500 font-semibold">ড্রপ লোকেশন সিলেক্ট করুন</label>
+                        <input type="text" id="custDrop" placeholder="কোথায় যাবেন লিখুন বা পয়েন্ট দিন" class="w-full bg-white p-2.5 rounded-lg text-sm border mt-1 focus:ring-2 focus:ring-orange-500 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="text-xs text-gray-500 font-semibold">গাড়ির ক্যাটাগরি</label>
+                        <select id="carCategory" class="w-full bg-white p-2.5 rounded-lg text-sm border mt-1 outline-none" onchange="calculateFare()">
+                            <option value="toto">টোটো (৩ কিমি ২০ টাকা, প্রতি কিমি ৮ টাকা)</option>
+                            <option value="auto">অটো (৩ কিমি ৫০ টাকা, প্রতি কিমি ১১ টাকা)</option>
+                            <option value="car">চার চাকা (৩ কিমি ৯৯ টাকা, প্রতি কিমি ১৭ টাকা)</option>
+                            <option value="lorry">লরি (৩ কিমি ১৩০ টাকা, প্রতি কিমি ২০ টাকা)</option>
+                            <option value="emergency">ইমারজেন্সি পরিষেবা (ফিক্সড ৩০ টাকা/কিমি)</option>
+                        </select>
+                    </div>
+
+                    <div class="flex justify-between items-center bg-orange-50 p-3 rounded-lg border border-orange-200">
+                        সাপেক্ষে আনুমানিক ভাড়া: <span id="estimatedFare" class="font-bold text-orange-600 text-lg">৳0</span>
+                    </div>
+
+                    <button onclick="bookRide()" class="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-xl font-bold shadow-lg transition">
+                        রাইড বুক করুন
+                    </button>
+                </div>
+
+                <!-- Searching Animation Box (Hidden by default) -->
+                <div id="searchingBox" class="hidden bg-white p-6 rounded-xl shadow border text-center space-y-4">
+                    <div class="w-16 h-16 mx-auto bg-orange-100 rounded-full flex items-center justify-center animate-pulse-ring">
+                        <i class="fa-solid fa-car text-orange-500 text-2xl"></i>
+                    </div>
+                    <h4 class="font-bold text-lg">ড্রাইভার খোঁজা হচ্ছে...</h4>
+                    <p class="text-xs text-gray-500">দয়া করে অপেক্ষা করুন, আশপাশের ড্রাইভারের কাছে রিকোয়েস্ট পাঠানো হয়েছে।</p>
+                </div>
+
+                <!-- Live Status & OTP Display -->
+                <div id="customerLiveStatus" class="hidden bg-blue-50 p-4 rounded-xl border border-blue-200 space-y-2">
+                    <h4 class="font-bold text-blue-800 text-sm"><i class="fa-solid fa-circle-check"></i> ড্রাইভার রাইড এক্সেপ্ট করেছে!</h4>
+                    <p class="text-xs text-gray-700">ড্রাইভারের নাম: <span id="assignedDriverName" class="font-semibold">-</span></p>
+                    <p class="text-xs text-gray-700">ফোন নম্বর: <span id="assignedDriverPhone" class="font-semibold">-</span></p>
+                    <div class="bg-white p-3 rounded-lg text-center border">
+                        <span class="text-xs text-gray-500 block">আপনার সিকিউরিটি ওটিপি (OTP):</span>
+                        <span id="otpDisplay" class="text-2xl font-black text-orange-600 tracking-widest">1234</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DRIVER VIEW -->
+            <div id="driverView" class="hidden space-y-4">
+                <!-- Driver Auth / Registration -->
+                <div id="driverAuthBox" class="bg-white p-4 rounded-xl shadow border space-y-3">
+                    <h3 class="font-bold text-gray-700"><i class="fa-solid fa-id-card text-blue-500"></i> ড্রাইভার রেজিস্ট্রেশন</h3>
+                    <input type="text" id="driverNameInput" placeholder="আপনার নাম" class="w-full p-2.5 rounded-lg text-sm border outline-none">
+                    <input type="tel" id="driverPhoneInput" placeholder="ফোন নম্বর" class="w-full p-2.5 rounded-lg text-sm border outline-none">
+                    <button onclick="registerDriver()" class="w-full bg-blue-600 text-white py-2.5 rounded-xl font-bold shadow">রেজিস্ট্রেশন করুন</button>
+                    <p class="text-xs text-red-500 text-center">*অ্যাপ্রুভালের জন্য কোম্পানির হোয়াটসঅ্যাপে যোগাযোগ করুন।</p>
+                </div>
+
+                <!-- Driver Dashboard (Incoming Rides) -->
+                <div id="driverDashboard" class="hidden space-y-3">
+                    <div class="bg-green-50 p-3 rounded-xl border border-green-200 flex justify-between items-center">
+                        <span class="text-xs font-bold text-green-700">স্ট্যাটাস: এক্টিভ (অনলাইন)</span>
+                        <span id="driverStatusBadge" class="text-xs bg-green-200 text-green-800 px-2 py-0.5 rounded">Approved</span>
+                    </div>
+
+                    <h4 class="font-bold text-sm text-gray-700">ইনকামিং রাইড রিকোয়েস্ট:</h4>
+                    <div id="incomingRidesList" class="space-y-2">
+                        <!-- Dynamic Rides will appear here -->
+                        <div class="bg-white p-3 rounded-xl shadow border text-center text-xs text-gray-400">কোনো নতুন রাইড নেই</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ADMIN PANEL (Hidden, Opened via 5 clicks on logo) -->
+            <div id="adminPanelModal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 hidden">
+                <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-2xl">
+                    <div class="flex justify-between items-center border-b pb-2">
+                        <h3 class="font-bold text-lg text-gray-800"><i class="fa-solid fa-lock text-orange-500"></i> অ্যাডমিন প্যানেল</h3>
+                        <button onclick="closeAdmin()" class="text-gray-400 hover:text-black"><i class="fa-solid fa-xmark text-xl"></i></button>
+                    </div>
+                    <div id="adminLoginSection" class="space-y-3">
+                        <p class="text-xs text-gray-500">পাসওয়ার্ড দিয়ে প্যানেল আনলক করুন:</p>
+                        <input type="password" id="adminPassInput" placeholder="পাসওয়ার্ড দিন" class="w-full p-2.5 border rounded-lg text-sm outline-none">
+                        <button onclick="verifyAdmin()" class="w-full bg-orange-500 text-white py-2 rounded-lg font-bold">লগইন</button>
+                    </div>
+                    <div id="adminDashboardSection" class="hidden space-y-3 text-sm">
+                        <p class="font-bold text-green-600">অ্যাডমিন এক্সেস সফল!</p>
+                        <div class="space-y-2">
+                            <label class="text-xs text-gray-500 font-semibold">সিস্টেম সুইচ (ওয়েবসাইট ক্লোজ / নিউ ভার্সন লিংক)</label>
+                            <input type="text" id="newAppLink" placeholder="নতুন অ্যাপ/ওয়েবসাইট লিংক" class="w-full p-2 border rounded text-xs">
+                            <button onclick="toggleSystemStatus()" class="w-full bg-red-500 text-white py-2 rounded text-xs font-bold">সিস্টেম বন্ধ করে নতুন লিংক ফিক্স করুন</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, get, update, push, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBzPB54UFETqwp44RLLG7OCieuBrcLrED8",
+            authDomain: "business-mart-ce95b.firebaseapp.com",
+            databaseURL: "https://business-mart-ce95b-default-rtdb.firebaseio.com",
+            projectId: "business-mart-ce95b",
+            storageBucket: "business-mart-ce95b.firebasestorage.app",
+            messagingSenderId: "170861890839",
+            appId: "1:170861890839:web:0c08c0c7eff0866f533b52",
+            measurementId: "G-R85X333BEJ"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        window.db = db;
+        window.dbRef = { ref, set, get, update, push, onValue };
+    </script>
+
+    <!-- App Logic Scripts -->
+    <script>
+        let logoClickCount = 0;
+
+        // Splash Screen & Audio Announcement
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                document.getElementById('splashScreen').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('splashScreen').style.display = 'none';
+                    document.getElementById('appContainer').classList.remove('hidden');
+                    playWelcomeVoice();
+                }, 1000);
+            }, 5000);
+
+            // Fetch live location simulation
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(position => {
+                    document.getElementById('custPickup').value = `Lat: ${position.coords.latitude.toFixed(4)}, Lon: ${position.coords.longitude.toFixed(4)} (ലൈভ লোকেশন)`;
+                }, () => {
+                    document.getElementById('custPickup').value = "পশ্চিমবঙ্গ, ভারত (ডিফল্ট লোকেশন)";
+                });
+            }
+        });
+
+        function playWelcomeVoice() {
+            if ('speechSynthesis' in window) {
+                let text = "InRide. Public Service Agency द्वारा निर्मित, संस्थापक जय কীর্তনীয়া।";
+                let utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'hi-IN';
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Tab Switching
+        function switchTab(role) {
+            if(role === 'customer') {
+                document.getElementById('customerView').classList.remove('hidden');
+                document.getElementById('driverView').classList.add('hidden');
+                document.getElementById('tabCustomer').className = "flex-1 py-3 text-center border-b-2 border-orange-500 text-orange-600 font-bold";
+                document.getElementById('tabDriver').className = "flex-1 py-3 text-center text-gray-500";
+            } else {
+                document.getElementById('customerView').classList.add('hidden');
+                document.getElementById('driverView').classList.remove('hidden');
+                document.getElementById('tabDriver').className = "flex-1 py-3 text-center border-b-2 border-blue-600 text-blue-600 font-bold";
+                document.getElementById('tabCustomer').className = "flex-1 py-3 text-center text-gray-500";
+            }
+        }
+
+        // Fare Calculation
+        function calculateFare() {
+            let cat = document.getElementById('carCategory').value;
+            let fare = 0;
+            if(cat === 'toto') fare = 20;
+            else if(cat === 'auto') fare = 50;
+            else if(cat === 'car') fare = 99;
+            else if(cat === 'lorry') fare = 130;
+            else if(cat === 'emergency') fare = 90; // 3km * 30
+            document.getElementById('estimatedFare').innerText = `৳${fare}`;
+        }
+        calculateFare();
+
+        // Booking Simulation
+        function bookRide() {
+            let drop = document.getElementById('custDrop').value;
+            if(!drop) {
+                alert("দয়া করে ড্রপ লোকেশন লিখুন!");
+                return;
+            }
+            document.getElementById('searchingBox').classList.remove('hidden');
+            
+            // Simulating driver accept after 4 seconds
+            setTimeout(() => {
+                document.getElementById('searchingBox').classList.add('hidden');
+                document.getElementById('customerLiveStatus').classList.remove('hidden');
+                document.getElementById('assignedDriverName').innerText = "রহিম ড্রাইভার";
+                document.getElementById('assignedDriverPhone').innerText = "9876543210";
+                document.getElementById('otpDisplay').innerText = Math.floor(1000 + Math.random() * 9000);
+            }, 4000);
+        }
+
+        // Driver Registration
+        function registerDriver() {
+            let name = document.getElementById('driverNameInput').value;
+            let phone = document.getElementById('driverPhoneInput').value;
+            if(!name || !phone) {
+                alert("নাম ও ফোন নম্বর দিন!");
+                return;
+            }
+            alert("রেজিস্ট্রেশন সফল! অ্যাডভান্সড কাজের জন্য কোম্পানির হোয়াটসঅ্যাপে যোগাযোগ করুন।");
+            document.getElementById('driverAuthBox').classList.add('hidden');
+            document.getElementById('driverDashboard').classList.remove('hidden');
+        }
+
+        // Logo 5-clicks Admin Trigger
+        function handleLogoClick() {
+            logoClickCount++;
+            if(logoClickCount >= 5) {
+                logoClickCount = 0;
+                document.getElementById('adminPanelModal').classList.remove('hidden');
+            }
+        }
+
+        function closeAdmin() {
+            document.getElementById('adminPanelModal').classList.add('hidden');
+        }
+
+        function verifyAdmin() {
+            let pass = document.getElementById('adminPassInput').value;
+            if(pass === "78764825500") {
+                document.getElementById('adminLoginSection').classList.add('hidden');
+                document.getElementById('adminDashboardSection').classList.remove('hidden');
+            } else {
+                alert("ভুল পাসওয়ার্ড!");
+            }
+        }
+
+        function toggleSystemStatus() {
+            let link = document.getElementById('newAppLink').value;
+            if(!link) {
+                alert("দয়া করে নতুন লিংক দিন!");
+                return;
+            }
+            document.body.innerHTML = `<div style="display:flex;height:100vh;justify-content:center;align-items:center;flex-direction:column;text-align:center;padding:20px;font-family:sans-serif;background:#fff;">
+                <h1 style="color:red;font-size:24px;margin-bottom:10px;">পুরাতন সিস্টেম বন্ধ করা হয়েছে!</h1>
+                <p style="margin-bottom:20px;font-size:16px;">নতুন আপডেট ভার্সন ব্যবহার করতে নিচের লিঙ্কে ক্লিক করুন:</p>
+                <a href="${link}" style="background:orange;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;" target="_blank">নতুন অ্যাপ/ওয়েবসাইট খুলুন</a>
+            </div>`;
+        }
+
+        // PWA Install Prompt Simulation
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installBtn').classList.remove('hidden');
+        });
+
+        function installPWA() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('User accepted the install prompt');
+                    }
+                    deferredPrompt = null;
+                });
+            } else {
+                alert("আপনার ব্রাউজার মেনু থেকে 'Add to Home Screen' অপشنটি ব্যবহার করে অ্যাপটি ইনস্টল করে নিন।");
+            }
+        }
+    </script>
+</body>
+</html>
